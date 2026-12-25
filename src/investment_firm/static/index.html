@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fundamental — Research Workbench</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/charts.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <button id="shade" aria-label="Close navigation" hidden></button>
+  <aside id="sidebar" class="sidebar">
+    <div class="brand-row">
+      <a class="brand" href="/" aria-label="Fundamental home">
+        <svg viewBox="0 0 34 34" fill="currentColor" aria-hidden="true">
+          <path d="M2 17 11 12V31H2Z"/><path d="M13 11 22 6V31H13Z" opacity=".78"/><path d="M24 5 33 0 33 18 24 23Z" opacity=".55"/>
+        </svg>Fundamental
+      </a>
+      <button id="close-nav" class="icon-button mobile" aria-label="Close navigation"><i data-icon="close" aria-hidden="true"></i></button>
+    </div>
+    <button class="new-research" data-new><i data-icon="plus" aria-hidden="true"></i> New research</button>
+    <div class="sidebar-scroll">
+      <h2 class="rail-label">Company</h2>
+      <nav class="navigation" aria-label="Company report">
+        <button class="tab" data-panel="overview" aria-controls="overview"><i data-icon="grid" aria-hidden="true"></i>Overview</button>
+        <button class="tab" data-panel="financials" aria-controls="financials"><i data-icon="chart" aria-hidden="true"></i>Financials</button>
+        <button class="tab" data-panel="valuation" aria-controls="valuation"><i data-icon="scale" aria-hidden="true"></i>Valuation</button>
+        <button class="tab" data-panel="memo" aria-controls="memo"><i data-icon="file" aria-hidden="true"></i>Analyst notes</button>
+        <button class="tab" data-panel="evidence" aria-controls="evidence"><i data-icon="layers" aria-hidden="true"></i>Evidence library</button>
+        <button class="tab" data-panel="activity" aria-controls="activity"><i data-icon="pulse" aria-hidden="true"></i>Team activity</button>
+      </nav>
+      <div class="rail-divider"></div>
+      <div class="recent-heading">
+        <h2 class="rail-label">Recent research</h2>
+        <button class="icon-button" id="refresh" title="Refresh reports" aria-label="Refresh reports"><i data-icon="refresh" aria-hidden="true"></i></button>
+      </div>
+      <div id="recent-list"></div>
+      <button class="history-link" data-history><i data-icon="history" aria-hidden="true"></i> All research <i data-icon="chevron" aria-hidden="true"></i></button>
+    </div>
+    <div class="sidebar-footer"><div class="local-status"><span class="signal"></span><span id="live-status">Local workspace</span></div><span id="provider-note">Google ADK</span></div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div class="breadcrumb">
+        <button id="menu" class="icon-button mobile" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false"><i data-icon="menu" aria-hidden="true"></i></button>
+        <span class="crumb-root">Company research</span><i data-icon="chevron" aria-hidden="true"></i><strong id="page-title">Overview</strong>
+      </div>
+      <div class="top-actions">
+        <button class="search-button" data-history aria-label="Search saved reports"><i data-icon="search" aria-hidden="true"></i><span>Search reports</span><kbd>⌘ K</kbd></button>
+        <button class="icon-button mobile" data-new aria-label="New research"><i data-icon="plus" aria-hidden="true"></i></button>
+        <details id="export-menu" hidden>
+          <summary class="secondary"><i data-icon="download" aria-hidden="true"></i><span>Export</span><i data-icon="down" aria-hidden="true"></i></summary>
+          <div class="export-options">
+            <a id="export-md" download>Research memo <small>MD</small></a>
+            <a id="export-json" download>Full report <small>JSON</small></a>
+            <button id="export-csv">Annual figures <small>CSV</small></button>
+          </div>
+        </details>
+      </div>
+    </header>
+    <div class="page">
+      <p id="page-error" class="error" role="alert"></p>
+      <section id="empty-state" class="empty-state">
+        <i data-icon="chart" aria-hidden="true"></i><h1 id="empty-title">Loading research…</h1>
+        <div id="welcome" hidden><p>Enter a company name or describe the kind of business you want to explore.</p>
+        <button class="primary" data-new><i data-icon="plus" aria-hidden="true"></i> New research</button></div>
+      </section>
+      <section id="discovery-section" hidden aria-live="polite">
+      <div class="report-header"><div><div class="eyebrow">YOUR COMPANY INVESTIGATION</div><h2>From your description to a research shortlist.</h2><p id="discovery-description-view" class="muted"></p></div><div class="report-actions"><span class="pill" id="discovery-status"></span><a id="discovery-export" class="secondary" download>Export discovery ↓</a><a id="discovery-json" class="text-link" download>JSON</a></div></div>
+      <div id="discovery-progress" class="progress-track"><span></span></div><p id="discovery-error" class="error" role="alert"></p>
+      <article class="card"><h3>How we interpreted your request</h3><p id="discovery-summary"></p><ul id="discovery-criteria"></ul></article>
+      <div id="discovery-candidates" class="candidate-grid"></div>
+      <details class="card" open><summary>Discovery sources &amp; evidence</summary><div id="discovery-evidence"></div><div id="discovery-sources"></div><iframe id="search-widget" title="Google Search suggestions" sandbox="allow-popups allow-popups-to-escape-sandbox" hidden></iframe></details>
+      <details class="card limitations"><summary>Coverage &amp; limitations</summary><ul id="discovery-limitations"></ul></details>
+      <article class="card"><h3>Discovery activity</h3><div id="discovery-events"></div></article>
+    </section>
+    
+      <section id="run-section" hidden>
+        <div class="company-header">
+          <div class="company-identity">
+            <div class="company-mark" id="company-mark" aria-hidden="true"></div>
+            <div class="company-copy">
+              <div class="company-title"><h1 id="company-name"></h1><span id="ticker-badge"></span></div>
+              <div id="report-meta"></div>
+            </div>
+          </div>
+          <div class="company-actions">
+            <button id="run-status" data-go="memo" class="pill" aria-live="polite"></button>
+            <button id="ask" class="primary" data-ask><i data-icon="message" aria-hidden="true"></i> Ask the team</button>
+          </div>
+        </div>
+        <div id="run-progress" class="progress-track"><span></span></div>
+        <p id="run-error" class="error" role="alert"></p>
+        <button id="live-progress" data-go="activity" hidden></button>
+        <button id="back-to-discovery" class="text-link" hidden>← View original search</button>
+        <div id="overview" class="tab-panel">
+          <div id="visual-overview" hidden>
+            <div id="stat-grid" class="stat-grid"></div>
+            <div class="visual-grid">
+              <article class="card main-chart">
+                <div class="card-head"><h2>Financial performance</h2>
+                  <div class="controls">
+                    <div id="chart-style" class="segmented" aria-label="Chart style">
+                      <button data-style="bar" title="Bar chart" aria-label="Bar chart"><i data-icon="chart" aria-hidden="true"></i></button>
+                      <button data-style="line" title="Line chart" aria-label="Line chart"><i data-icon="line" aria-hidden="true"></i></button>
+                    </div>
+                    <div id="period-options" class="segmented" aria-label="Fiscal years">
+                      <button data-years="3">3Y</button><button data-years="5">5Y</button><button data-years="0">All</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="legend" id="performance-legend"></div>
+                <div id="performance-chart" class="plot"></div>
+              </article>
+              <article class="card cash-card">
+                <div class="card-head"><h2>Cash flow breakdown</h2><span class="period-tag fiscal-year"></span></div>
+                <div id="cash-visual"></div>
+              </article>
+            </div>
+            <div class="visual-grid lower">
+              <article class="card">
+                <div class="card-head"><h2>Profit margins</h2><button class="section-link" data-go="financials" aria-label="See all financials"><i data-icon="arrow" aria-hidden="true"></i></button></div>
+                <div class="legend" id="margin-legend"></div>
+                <div id="margin-chart" class="plot"></div>
+              </article>
+              <article class="card">
+                <div class="card-head"><h2>Balance sheet</h2><span class="period-tag fiscal-year"></span></div>
+                <div id="balance-bars"></div>
+              </article>
+            </div>
+          </div>
+          <div class="card" id="no-history" hidden></div>
+          <div class="card research-snapshot">
+            <div class="card-head"><h2>Research overview</h2><button class="text-link" data-go="memo">Read analyst notes <i data-icon="arrow" aria-hidden="true"></i></button></div>
+            <div id="summary-stats"></div>
+            <div class="summary-note"><b id="summary-decision"></b><p id="summary-text"></p></div>
+          </div>
+        </div>
+        <div id="financials" class="tab-panel" hidden>
+          <article class="card">
+            <div class="card-head"><h2>Financial history</h2><select aria-label="Trend metric" id="trend-metric"></select></div>
+            <div id="trend-chart" class="plot"></div>
+            <p id="financial-units" class="muted"></p><div id="financial-table" class="table-scroll"></div>
+          </article>
+          <details class="card"><summary>Calculated metrics and formulas</summary><div id="metric-table" class="table-scroll"></div></details>
+        </div>
+        <div id="valuation" class="tab-panel" hidden>
+          <div class="card"><div class="card-head"><h2>Illustrative value per share</h2><span class="period-tag fiscal-year"></span></div>
+            <p id="quote-note" class="muted"></p><div id="scenario-chart"></div>
+            <p id="valuation-method"></p><div id="valuation-table" class="table-scroll"></div>
+          </div>
+          <div class="card" id="sensitivity-card"><h2>Valuation sensitivity</h2>
+            <p id="sensitivity-note" class="muted"></p><div id="sensitivity-table" class="table-scroll"></div>
+          </div>
+          <div class="card"><h3>Model assumptions and limits</h3><ul id="valuation-limits"></ul></div>
+        </div>
+        <div id="memo" class="tab-panel" hidden>
+          <div class="overview-grid"><article class="card thesis-card"><div class="section-label"><span>THE INVESTMENT VIEW</span></div><h3 id="decision-label">Research in progress</h3><p id="client-summary"></p><div class="divider"></div><h4>Lead analyst assessment</h4><p id="lead-summary" class="muted"></p></article><article class="card opposing-card"><div class="section-label"><span>THE OPPOSING CASE</span></div><h3>What could go wrong?</h3><p id="challenger-summary"></p><ul id="thesis-breakers"></ul></article></div>
+        <article class="card" id="research-findings" hidden>
+          <div class="section-label"><span>RESEARCHER’S FINDINGS</span></div>
+          <h3 id="research-question"></h3><div id="supported-findings"></div>
+          <p class="muted">Agents review selected passages. A gap in a review can reflect limited coverage. Check dates and claims against the original sources.</p>
+        </article>
+        <div class="card"><h3>Questions still worth asking</h3><div id="open-questions"></div></div>
+        <details class="card limitations"><summary>Coverage, assumptions &amp; limitations</summary><p id="coverage"></p><ul id="limitations"></ul></details>
+        
+          <button class="primary" data-ask><i data-icon="message" aria-hidden="true"></i> Ask a follow-up</button>
+        </div>
+        <div id="evidence" class="tab-panel" hidden><article class="card" id="source-rounds-card" hidden><h3>Sources by research round</h3><p class="muted">Each round lists newly collected documents. Citation counts cover distinct passages cited by the team across the whole report. Open the original to check the context.</p><div id="source-rounds"></div></article><div class="card"><h3>Retrieved passages</h3><p class="muted">Original source excerpts retain their published currency. The dashboard displays financial figures in USD. Check each linked passage before relying on an interpretation.</p><div id="passages"></div></div><div class="card"><h3>Financial facts &amp; sources</h3><div id="fact-table" class="table-scroll"></div></div><div class="card"><h3>Original source snapshots</h3><div id="source-snapshots"></div></div></div>
+      <div id="activity" class="tab-panel" hidden><div class="card"><h3>The research trail</h3><p class="muted">Validated agent outputs and workflow events. Private model reasoning is not stored.</p><div id="events"></div></div></div>
+    
+        <div class="meta-footer"><span id="run-meta"></span><span id="source-coverage"></span></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="new-dialog" aria-labelledby="new-title">
+    <button type="button" class="icon-button close" data-close aria-label="Close"><i data-icon="close" aria-hidden="true"></i></button><h2 id="new-title">New research</h2>
+    <p id="setup-note" class="setup-note" role="status">Checking research configuration…</p>
+    <nav class="input-tabs" aria-label="How to begin"><button class="input-tab active" id="choose-company" type="button" aria-pressed="true">Research a company</button><button class="input-tab" id="choose-discovery" type="button" aria-pressed="false">Describe the companies I want</button></nav>
+      <form id="discovery-form" hidden>
+        <label for="discovery-description">What kind of companies are you looking for?</label>
+        <textarea id="discovery-description" name="description" class="discovery-description" maxlength="4000" required placeholder="US industrial suppliers with consistent cash flow and manageable debt"></textarea>
+        <p class="muted small">Describe the businesses in at least 15 characters. For a specific company, use Research a company.</p>
+        <div class="discovery-controls">
+          <label>Companies to research<select name="max_companies"><option value="1">Up to 1 company</option><option value="2" selected>Up to 2 companies</option><option value="3">Up to 3 companies</option></select></label>
+          <button class="primary" id="discover-button" disabled>Find &amp; research companies ↗</button>
+        </div>
+      </form>
+      <form id="research-form">
+        <div class="company-search">
+          <label for="company-input">Company name</label>
+          <input id="company-input" name="company" placeholder="e.g. Apple, Microsoft or Tesla" maxlength="160" required autocomplete="off" aria-describedby="company-status">
+          <div id="company-status" class="muted small" role="status">We’ll find the ticker in the SEC directory. You can also enter a ticker.</div>
+          <div id="company-choices" aria-label="Matching SEC listings" role="group" hidden></div>
+        </div>
+        <label class="research-only-toggle"><input id="research-only" type="checkbox" checked> Research fundamentals only · no share price needed</label>
+        <div class="form-grid">
+          <label>Share price · USD<input name="price" type="number" placeholder="Verified USD price" step="any" min="0.01" required></label>
+          <label>Quote date<input name="price_date" id="price-date" type="date" required></label>
+          <button type="submit" class="primary" id="start-button" disabled>Begin research <span>↗</span></button>
+        </div>
+        <details class="mandate-details"><summary>Investment mandate &amp; initial question</summary><div class="detail-grid"><label>Mandate<textarea name="mandate" maxlength="4000">Long-term fundamental research; no portfolio sizing.</textarea></label><label>What would you like to investigate?<textarea name="question" maxlength="2000" placeholder="For example: Does growth turn into cash for shareholders?"></textarea></label></div></details>
+      </form>
+      <p class="research-note" id="research-note" hidden></p>
+      <div id="web-options" class="source-options" hidden>
+        <label class="research-only-toggle"><input type="checkbox" id="web-research" checked> Search the web for unanswered questions</label>
+        <p>Check SEC filings first. For details still needed, look for investor calls, industry reports and regulator publications. <span id="search-limit"></span> Search fees may apply.</p>
+      </div>
+      <p id="form-error" class="error" role="alert"></p>
+    
+  </dialog>
+  <dialog id="history-dialog" aria-labelledby="history-title">
+    <button type="button" class="icon-button close" data-close aria-label="Close"><i data-icon="close" aria-hidden="true"></i></button><h2 id="history-title">Research history</h2>
+    <input id="filter-history" type="search" aria-label="Search your research" placeholder="Search by company, ticker, description or status…" autofocus>
+    <div id="run-list"></div>
+  </dialog>
+  <dialog id="ask-dialog" aria-label="Ask your research team"><button type="button" class="icon-button close" data-close aria-label="Close"><i data-icon="close" aria-hidden="true"></i></button>
+    <div><div class="eyebrow">CONTINUE THE INVESTIGATION</div><h3>Ask your research team.</h3><p class="muted">Your question starts a linked report version through the analyst and researcher.</p></div><form id="followup-form"><label for="followup-question" class="sr-only">Follow-up question</label><textarea id="followup-question" maxlength="2000" required placeholder="What happens to the thesis if the largest customer leaves?"></textarea><label id="followup-web-options" class="research-only-toggle" hidden><input type="checkbox" id="followup-web"> <span id="followup-limit">Search the web for unanswered questions</span></label><button class="primary" id="followup-button">Investigate question ↗</button></form><p class="muted small">Uses the previous quote and mandate. Start new research to change them.</p><p class="error" id="ask-error" role="alert"></p>
+  </dialog>
+  <dialog id="metric-dialog" aria-labelledby="detail-title"><button type="button" class="icon-button close" data-close aria-label="Close"><i data-icon="close" aria-hidden="true"></i></button>
+    <h2 id="detail-title"></h2><p class="muted" id="detail-note"></p>
+    <div id="detail-chart" class="plot"></div><div id="detail-table" class="table-scroll"></div>
+  </dialog>
+</body>
+</html>
